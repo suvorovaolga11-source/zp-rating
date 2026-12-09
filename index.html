@@ -181,24 +181,28 @@ function renderList() {
   // сразу показываем первые 30, остальных — по кнопке (страница на Тильде не растягивается)
   const shown = showAll ? c.rows.length : Math.min(SHOW_FIRST, c.rows.length);
   const more = c.rows.length - shown;
-  $("list").innerHTML = `<div class="top10">${c.rows.slice(0, 10).map(r => row(r, max)).join("")}</div>` +
-    (shown > 10 ? `<div class="list">${c.rows.slice(10, shown).map(r => row(r, max)).join("")}</div>` : "") +
+  const top = topN(c);
+  $("list").innerHTML = `<div class="top10">${c.rows.slice(0, top).map(r => row(r, max, top)).join("")}</div>` +
+    (shown > top ? `<div class="list">${c.rows.slice(top, shown).map(r => row(r, max, top)).join("")}</div>` : "") +
     (more > 0 ? `<button class="more" id="more" type="button">Показать остальных участников (ещё ${more})</button>` : "");
   if (more > 0) $("more").onclick = () => { showAll = true; renderList(); };
 }
 const SHOW_FIRST = 30;
+// сколько мест отмечено как победители (по умолчанию 10). Владивосток: у 10-го и 11-го равные баллы — 11 победителей (Ольга, 2026-12-09)
+const WINNERS = { "Владивосток": 11 };
+const topN = c => WINNERS[c.name] || 10;
 let showAll = false;
 const CROWN = `<svg class="crown" viewBox="0 0 32 20" aria-hidden="true"><path d="M2 7l7 5 7-10 7 10 7-5-3 12H5z" fill="#FFC21A" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 const STAR = `<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.3 5.8 20.7l1.4-6.9L2 9l7-.8z" fill="#FFC21A" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 const RIB = { pink: ["#E04AAE", "#A8237E"], blue: ["#1BB2DD", "#0A7FA8"] };
 // медаль места: 1–3 розовая с короной, 4–10 голубая со звёздочкой, дальше зелёный кружок
-function medal(p) {
-  if (p > 10) return `<div class="md plain"><span>${p}</span></div>`;
+function medal(p, top = 10) {
+  if (p > top) return `<div class="md plain"><span>${p}</span></div>`;
   const col = p <= 3 ? "pink" : "blue", [r1, r2] = RIB[col];
   return `<div class="md medal ${col}"><svg class="rib" viewBox="0 0 40 26" aria-hidden="true"><path d="M8 0h9l-5 26-5-6-6 2z" fill="${r1}"/><path d="M32 0h-9l5 26 5-6 6 2z" fill="${r2}"/></svg>${p <= 3 ? CROWN : STAR}<span>${p}</span></div>`;
 }
-function row([n, t, p], max) {
-  return `<div class="row ${p <= 3 ? "top3" : p <= 10 ? "top" : ""}">${medal(p)}<div class="name">${esc(n)}</div>
+function row([n, t, p], max, top = 10) {
+  return `<div class="row ${p <= 3 ? "top3" : p <= top ? "top" : ""}">${medal(p, top)}<div class="name">${esc(n)}</div>
     <div class="pts">${nf.format(t)}</div><div class="bar"><i style="width:${(t / max * 100).toFixed(1)}%"></i></div></div>`;
 }
 $("chips").addEventListener("click", e => {
@@ -261,7 +265,7 @@ $("form").addEventListener("submit", async e => {
     `<div class="tile ${k}"><div class="lbl"><span class="n">0${i + 1}</span>${l}</div><div class="val">${nf.format(p.b[k] || 0)}</div></div>`).join("")}</div>` : "";
   $("result").innerHTML = `
     <div class="card">
-      <div class="who">${medal(p.p)}
+      <div class="who">${medal(p.p, topN(c))}
         <div><h2>${esc(p.n)}</h2><div class="sub">№ ${esc(id)} · ${esc(c.name)}${p.h ? " (" + esc(p.h) + ")" : ""}</div></div></div>
       <div class="total">
         <div><div class="lbl">Всего баллов</div><div class="big">${nf.format(p.t)}</div></div>
